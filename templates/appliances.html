@@ -1,0 +1,224 @@
+
+{% extends "base.html" %}
+
+{% block title %}Appliance Manager | Household Energy Analyzer{% endblock %}
+{% block header %}Appliance Management{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Appliance Manager</h1>
+    <p>Register, update, and manage your household electrical appliances.</p>
+</div>
+
+{% set totals = namespace(daily=0) %}
+{% for appliance in appliances %}
+    {% set totals.daily = totals.daily + (appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000) %}
+{% endfor %}
+
+<div class="grid-2">
+
+    <div class="card">
+        <h2 style="color:#2563eb;">＋ Add New Appliance</h2>
+
+        <form method="POST" action="{{ url_for('appliances') }}">
+
+            <label>Appliance Name
+                <input type="text" name="name" placeholder="e.g. Phone Charger" required maxlength="60">
+            </label>
+
+            <label>Rated Power (Watts)
+                <input type="number" name="watts" min="0.01" step="any" required>
+            </label>
+
+            <label>Operating Hours per Day
+                <input type="number" name="hours" min="0" max="24" step="any" required>
+            </label>
+
+            <label>Quantity
+                <input type="number" name="quantity" min="1" step="1" required>
+            </label>
+
+            <button type="submit" class="btn" style="width:100%;">
+                Save Appliance
+            </button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="color:#2563eb;">Appliance Summary</h2>
+
+        <p class="muted" style="font-size:12px;">Total Registered Appliances</p>
+        <h2 style="font-size:30px; margin:8px 0 22px; color:#1e293b;">
+            {{ appliances|length }}
+        </h2>
+
+        <p class="muted" style="font-size:12px;">Total Daily Consumption</p>
+        <h2 style="color:#2563eb; margin:8px 0 22px;">
+            {{ "%.3f"|format(totals.daily) }} kWh
+        </h2>
+
+        <p class="muted" style="font-size:12px;">Estimated Monthly Consumption</p>
+        <h2 style="margin-top:8px; color:#1e293b;">
+            {{ "%.2f"|format(totals.daily * 30) }} kWh
+        </h2>
+    </div>
+
+</div>
+
+<div class="card" style="margin-top:22px;">
+
+    <h2 style="color:#2563eb;">▤ Registered Appliances</h2>
+
+    {% if appliances %}
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Appliance</th>
+                    <th>Rated Power</th>
+                    <th>Hours / Day</th>
+                    <th>Quantity</th>
+                    <th>Daily Consumption</th>
+                    <th>Monthly Consumption</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for appliance in appliances %}
+                <tr>
+                    <td><strong>{{ appliance.name }}</strong></td>
+                    <td>{{ appliance.watts }} W</td>
+                    <td>{{ appliance.hours }} h</td>
+                    <td>{{ appliance.quantity }}</td>
+
+                    <td>
+                        {{ "%.3f"|format(appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000) }} kWh
+                    </td>
+
+                    <td>
+                        {{ "%.2f"|format(appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000 * 30) }} kWh
+                    </td>
+
+                    <td>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                style="padding:8px 11px;"
+                                onclick="openEditModal(this)"
+                                data-index="{{ loop.index0 }}"
+                                data-name="{{ appliance.name }}"
+                                data-watts="{{ appliance.watts }}"
+                                data-hours="{{ appliance.hours }}"
+                                data-quantity="{{ appliance.quantity }}">
+                                Edit
+                            </button>
+
+                            <form method="POST"
+                                  action="{{ url_for('delete_appliance', index=loop.index0) }}"
+                                  onsubmit="return confirm('Are you sure you want to delete this appliance?');">
+
+                                <button type="submit"
+                                        class="btn btn-danger"
+                                        style="padding:8px 11px;">
+                                    Delete
+                                </button>
+
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+        <p class="muted">No appliances registered yet. Add your first appliance above.</p>
+    {% endif %}
+
+</div>
+
+<!-- EDIT APPLIANCE MODAL -->
+
+<div id="editModal"
+     style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; justify-content:center; align-items:center; padding:15px;">
+
+    <div style="background:#ffffff; width:100%; max-width:450px; padding:25px; border-radius:16px; box-shadow:0 20px 50px rgba(15,23,42,0.25);">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 style="font-size:18px; color:#2563eb;">Edit Appliance</h2>
+
+            <button type="button"
+                    onclick="closeEditModal()"
+                    style="border:none; background:none; font-size:24px; cursor:pointer; color:#64748b;">
+                &times;
+            </button>
+        </div>
+
+        <form id="editForm" method="POST">
+
+            <label>Appliance Name
+                <input type="text" id="editName" name="name" required maxlength="60">
+            </label>
+
+            <label>Rated Power (Watts)
+                <input type="number" id="editWatts" name="watts" min="0.01" step="any" required>
+            </label>
+
+            <label>Operating Hours per Day
+                <input type="number" id="editHours" name="hours" min="0" max="24" step="any" required>
+            </label>
+
+            <label>Quantity
+                <input type="number" id="editQuantity" name="quantity" min="1" step="1" required>
+            </label>
+
+            <div style="display:flex; gap:10px; margin-top:15px;">
+
+                <button type="submit" class="btn" style="flex:1;">
+                    Save Changes
+                </button>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        onclick="closeEditModal()"
+                        style="flex:1;">
+                    Cancel
+                </button>
+
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEditModal(button) {
+        const index = button.dataset.index;
+
+        document.getElementById("editName").value = button.dataset.name;
+        document.getElementById("editWatts").value = button.dataset.watts;
+        document.getElementById("editHours").value = button.dataset.hours;
+        document.getElementById("editQuantity").value = button.dataset.quantity;
+
+        document.getElementById("editForm").action = "/appliances/edit/" + index;
+
+        document.getElementById("editModal").style.display = "flex";
+    }
+
+    function closeEditModal() {
+        document.getElementById("editModal").style.display = "none";
+    }
+
+    document.getElementById("editModal").addEventListener("click", function(event) {
+        if (event.target === this) {
+            closeEditModal();
+        }
+    });
+</script>
+
+{% endblock %}

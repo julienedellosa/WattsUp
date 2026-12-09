@@ -1,0 +1,184 @@
+
+{% extends "base.html" %}
+
+{% block title %}Electricity Calculator | Household Energy Analyzer{% endblock %}
+{% block header %}Electricity Bill Calculator{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Electricity Calculator</h1>
+    <p>Calculate your estimated household electricity consumption and monthly electricity bill.</p>
+</div>
+
+<div class="grid-2">
+
+    <div class="card">
+        <h2 style="color:#2563eb;">⚡ Electricity Rate</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:20px;">
+            Enter your electricity provider's rate per kilowatt-hour.
+        </p>
+
+        <form method="POST" action="{{ url_for('calculator') }}">
+
+            <label>
+                Electricity Rate (₱/kWh)
+                <input
+                    type="number"
+                    name="rate"
+                    min="0.01"
+                    step="any"
+                    value="{{ rate }}"
+                    required>
+            </label>
+
+            <button type="submit" class="btn" style="width:100%;">
+                Calculate Electricity Bill
+            </button>
+
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="color:#2563eb;">Calculation Information</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:15px;">
+            The analyzer uses the following formulas:
+        </p>
+
+        <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Daily Consumption</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                (Watts × Hours × Quantity) ÷ 1,000
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #38bdf8; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#0369a1;">Monthly Consumption</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Daily Consumption × 30 days
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #60a5fa; padding:15px; border-radius:9px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Estimated Monthly Bill</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Monthly Consumption × Electricity Rate
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<div class="grid-2" style="margin-top:5px;">
+
+    <div class="stat-card">
+        <p>Total Daily Consumption</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.3f"|format(total_daily) }}
+            <span style="font-size:14px;">kWh</span>
+        </h2>
+        <small>Household electricity usage per day</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Total Monthly Consumption</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.2f"|format(total_monthly) }}
+            <span style="font-size:14px;">kWh</span>
+        </h2>
+        <small>Estimated usage for 30 days</small>
+    </div>
+
+</div>
+
+<div class="grid-2" style="margin-top:20px;">
+
+    <div class="stat-card">
+        <p>Estimated Daily Electricity Cost</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(daily_cost) }}
+        </h2>
+        <small>Based on ₱{{ "%.2f"|format(rate) }} per kWh</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Estimated Monthly Electricity Bill</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(monthly_bill) }}
+        </h2>
+        <small>Estimated cost for 30 days</small>
+    </div>
+
+</div>
+
+<div class="card" style="margin-top:22px;">
+
+    <h2 style="color:#2563eb;">▤ Appliance Consumption Breakdown</h2>
+
+    <p class="muted" style="font-size:12px; margin-bottom:18px;">
+        Detailed electricity consumption and estimated monthly cost for each appliance.
+    </p>
+
+    {% if appliances %}
+
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Appliance</th>
+                    <th>Power</th>
+                    <th>Hours/Day</th>
+                    <th>Quantity</th>
+                    <th>Daily kWh</th>
+                    <th>Monthly kWh</th>
+                    <th>Monthly Cost</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for appliance in appliances %}
+
+                {% set daily = appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000 %}
+                {% set monthly = daily * 30 %}
+
+                <tr>
+                    <td><strong>{{ appliance.name }}</strong></td>
+                    <td>{{ appliance.watts }} W</td>
+                    <td>{{ appliance.hours }} h</td>
+                    <td>{{ appliance.quantity }}</td>
+                    <td>{{ "%.3f"|format(daily) }}</td>
+                    <td>{{ "%.2f"|format(monthly) }}</td>
+                    <td>₱{{ "{:,.2f}".format(monthly * rate) }}</td>
+                </tr>
+
+                {% endfor %}
+            </tbody>
+
+            <tfoot>
+                <tr style="background:#eff6ff; color:#1e40af;">
+                    <td colspan="4"><strong>TOTAL</strong></td>
+                    <td><strong>{{ "%.3f"|format(total_daily) }}</strong></td>
+                    <td><strong>{{ "%.2f"|format(total_monthly) }}</strong></td>
+                    <td><strong>₱{{ "{:,.2f}".format(monthly_bill) }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    {% else %}
+
+        <p class="muted">
+            No appliances registered. Add appliances first to calculate your electricity bill.
+        </p>
+
+        <a href="{{ url_for('appliances') }}" class="btn" style="margin-top:15px;">
+            Add Appliances
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,247 @@
+
+{% extends "base.html" %}
+
+{% block title %}Savings Analysis | Household Energy Analyzer{% endblock %}
+{% block header %}Energy Savings Analysis{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>What-If Savings Analysis</h1>
+    <p>Explore how reducing appliance operating hours can lower your household electricity consumption and expenses.</p>
+</div>
+
+<div class="grid-2">
+
+    <div class="card">
+        <h2 style="color:#2563eb;">💡 Savings Calculator</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:20px;">
+            Select an appliance and enter your desired reduced operating hours.
+        </p>
+
+        {% if appliances %}
+
+        <form method="POST" action="{{ url_for('savings') }}">
+
+            <label>
+                Select Appliance
+                <select name="appliance_index" id="applianceSelect" required>
+                    <option value="">Choose an appliance</option>
+
+                    {% for appliance in appliances %}
+                    <option
+                        value="{{ loop.index0 }}"
+                        data-hours="{{ appliance.hours }}"
+                        {% if selected_index == loop.index0 %}selected{% endif %}>
+                        {{ appliance.name }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </label>
+
+            <label>
+                Reduced Operating Hours per Day
+                <input
+                    type="number"
+                    name="new_hours"
+                    id="newHours"
+                    min="0"
+                    max="24"
+                    step="any"
+                    value="{{ new_hours if calculated else '' }}"
+                    placeholder="Enter reduced hours"
+                    required>
+                <small class="muted" style="font-size:11px;">
+                    The reduced hours must not exceed the appliance's original hours.
+                </small>
+            </label>
+
+            <label>
+                Electricity Rate (₱/kWh)
+                <input
+                    type="number"
+                    name="rate"
+                    min="0.01"
+                    step="any"
+                    value="{{ rate }}"
+                    required>
+            </label>
+
+            <button type="submit" class="btn" style="width:100%;">
+                Calculate Potential Savings
+            </button>
+
+        </form>
+
+        {% else %}
+
+        <p class="muted">
+            No appliances registered yet. Add appliances before performing a savings analysis.
+        </p>
+
+        <a href="{{ url_for('appliances') }}" class="btn" style="margin-top:15px;">
+            Add Appliances
+        </a>
+
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2 style="color:#2563eb;">How It Works</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:16px;">
+            The savings analysis compares the appliance's original consumption with its reduced consumption.
+        </p>
+
+        <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Original Consumption</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Watts × Original Hours × Quantity ÷ 1,000
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #38bdf8; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#0369a1;">Reduced Consumption</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Watts × Reduced Hours × Quantity ÷ 1,000
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #60a5fa; padding:15px; border-radius:9px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Monthly Money Savings</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Daily Energy Savings × 30 × Electricity Rate
+            </p>
+        </div>
+    </div>
+
+</div>
+
+{% if calculated %}
+
+<div class="page-heading" style="margin-top:25px;">
+    <h2 style="font-size:19px; color:#2563eb;">Savings Analysis Results</h2>
+    <p>Results for {{ selected_appliance.name }} based on your selected operating hours.</p>
+</div>
+
+<div class="grid-3">
+
+    <div class="stat-card">
+        <p>Original Daily Consumption</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.3f"|format(original_daily) }}
+            <span style="font-size:13px;">kWh</span>
+        </h2>
+        <small>{{ old_hours }} hours per day</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Reduced Daily Consumption</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.3f"|format(reduced_daily) }}
+            <span style="font-size:13px;">kWh</span>
+        </h2>
+        <small>{{ new_hours }} hours per day</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Daily Energy Savings</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.3f"|format(daily_savings) }}
+            <span style="font-size:13px;">kWh</span>
+        </h2>
+        <small>Energy saved every day</small>
+    </div>
+
+</div>
+
+<div class="grid-2" style="margin-top:20px;">
+
+    <div class="stat-card">
+        <p>Monthly Energy Savings</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.2f"|format(monthly_savings) }}
+            <span style="font-size:13px;">kWh</span>
+        </h2>
+        <small>Estimated savings over 30 days</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Estimated Monthly Money Savings</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(money_savings) }}
+        </h2>
+        <small>Based on ₱{{ "%.2f"|format(rate) }} per kWh</small>
+    </div>
+
+</div>
+
+<div class="card" style="margin-top:22px;">
+
+    <h2 style="color:#2563eb;">Consumption Comparison</h2>
+
+    <p class="muted" style="font-size:12px; margin-bottom:20px;">
+        Daily electricity consumption before and after reducing operating hours.
+    </p>
+
+    <div style="margin-bottom:20px;">
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="font-size:12px;">Original Consumption</strong>
+            <span style="font-size:12px;">{{ "%.3f"|format(original_daily) }} kWh</span>
+        </div>
+
+        <div style="height:13px; background:#e2e8f0; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:100%; background:#64748b; border-radius:20px;"></div>
+        </div>
+
+    </div>
+
+    <div>
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="font-size:12px;">Reduced Consumption</strong>
+            <span style="font-size:12px;">{{ "%.3f"|format(reduced_daily) }} kWh</span>
+        </div>
+
+        <div style="height:13px; background:#e2e8f0; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:{{ (reduced_daily / original_daily * 100) if original_daily > 0 else 0 }}%; background:linear-gradient(90deg,#2563eb,#38bdf8); border-radius:20px;"></div>
+        </div>
+
+    </div>
+
+    {% if original_daily > 0 %}
+    <p style="color:#2563eb; font-size:13px; font-weight:600; margin-top:20px;">
+        Energy consumption reduced by {{ "%.1f"|format((daily_savings / original_daily) * 100) }}%.
+    </p>
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+<script>
+    const applianceSelect = document.getElementById("applianceSelect");
+    const newHoursInput = document.getElementById("newHours");
+
+    if (applianceSelect && newHoursInput) {
+        applianceSelect.addEventListener("change", function() {
+            const selected = this.options[this.selectedIndex];
+
+            if (selected.dataset.hours !== undefined) {
+                newHoursInput.max = selected.dataset.hours;
+                newHoursInput.value = "";
+            }
+        });
+
+        const selected = applianceSelect.options[applianceSelect.selectedIndex];
+
+        if (selected && selected.dataset.hours !== undefined) {
+            newHoursInput.max = selected.dataset.hours;
+        }
+    }
+</script>
+
+{% endblock %}

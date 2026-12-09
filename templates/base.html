@@ -1,0 +1,706 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}WattsUp | Household Analyzer{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --green: #2563eb;
+            --green-dark: #1d4ed8;
+            --green-light: #eff6ff;
+            --background: #f1f5f9;
+            --white: #ffffff;
+            --text: #172338;
+            --muted: #78869b;
+            --border: #e2eaf3;
+            --sidebar: #101827;
+            --sidebar-light: #1e3049;
+            --cyan: #38bdf8;
+            --blue: #60a5fa;
+            --danger: #e05260;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            background: var(--sidebar);
+            color: white;
+            padding: 28px 18px;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            overflow-y: auto;
+            z-index: 1000;
+            border-right: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* BRANDING */
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px;
+            margin-bottom: 42px;
+        }
+
+        .brand-icon {
+            width: 58px;
+            height: 58px;
+            min-width: 58px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #38bdf8, #2563eb);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.2);
+        }
+
+        .brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 4px;
+        }
+
+        .brand-fallback {
+            font-size: 30px;
+            color: white;
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand h2 {
+            font-size: 20px;
+            line-height: 1.2;
+            font-weight: 800;
+            letter-spacing: -0.6px;
+            color: #60a5fa;
+        }
+
+        .brand .tagline {
+            font-size: 8px;
+            color: #cbd5e1;
+            margin-top: 5px;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .brand .brand-category {
+            font-size: 8px;
+            color: #38bdf8;
+            margin-top: 5px;
+            letter-spacing: 1.1px;
+            font-weight: 800;
+        }
+
+        .nav-label {
+            color: #71869d;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            padding: 0 12px;
+            margin: 25px 0 10px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #bdc9d8;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.22s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: var(--sidebar-light);
+            color: white;
+            transform: translateX(3px);
+        }
+
+        .nav-link.active {
+            background: rgba(56, 189, 248, 0.13);
+            color: var(--cyan);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: inset 3px 0 0 var(--cyan);
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        /* MAIN CONTENT */
+
+        .main {
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 76px;
+            background: rgba(255,255,255,0.96);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar h3 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .topbar small {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* MOBILE MENU BUTTON */
+
+        .menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 9px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 23px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .content {
+            padding: 32px 35px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .page-heading { margin-bottom: 25px; }
+
+        .page-heading h1 {
+            font-size: 26px;
+            margin-bottom: 8px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        /* CARDS */
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 23px;
+            margin-bottom: 22px;
+            box-shadow: 0 5px 20px rgba(24, 35, 56, 0.035);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 26px rgba(24, 35, 56, 0.055);
+        }
+
+        .card h2 {
+            font-size: 16px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .muted { color: var(--muted); }
+
+        /* BUTTONS */
+
+        .btn {
+            display: inline-block;
+            border: none;
+            border-radius: 9px;
+            padding: 11px 18px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+        }
+
+        .btn-secondary {
+            background: #edf2f7;
+            color: var(--text);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: #dfe8f1;
+            color: var(--text);
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: #fff0f1;
+            color: var(--danger);
+            box-shadow: none;
+        }
+
+        .btn-danger:hover {
+            background: #ffe0e3;
+            color: #c73545;
+            box-shadow: none;
+        }
+
+        /* FORMS */
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            margin-top: 7px;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: #fbfcfe;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--blue);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #344258;
+        }
+
+        /* TABLES */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            font-size: 12px;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            font-weight: 700;
+            background: #f8fafc;
+        }
+
+        tbody tr:hover { background: #f0f7ff; }
+
+        /* NOTIFICATIONS */
+
+        .flash {
+            padding: 14px 17px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .flash.success {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #dbeafe;
+        }
+
+        .flash.error {
+            background: #fff0f1;
+            color: #b83242;
+            border-color: #f8d4d8;
+        }
+
+        /* GRIDS */
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        /* STATISTICS */
+
+        .stat-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 21px;
+            box-shadow: 0 5px 18px rgba(24, 35, 56, 0.035);
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 24px rgba(24, 35, 56, 0.07);
+        }
+
+        .stat-card p {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 25px;
+            margin-bottom: 5px;
+            font-weight: 800;
+            letter-spacing: -0.7px;
+        }
+
+        .stat-card small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        /* ACCESSIBILITY */
+
+        .section-anchor { scroll-margin-top: 95px; }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid rgba(56, 189, 248, 0.6);
+            outline-offset: 3px;
+        }
+
+        /* TABLET */
+
+        @media (max-width: 900px) {
+            .sidebar { width: 210px; }
+
+            .main {
+                margin-left: 210px;
+                width: calc(100% - 210px);
+            }
+
+            .content { padding: 25px 20px; }
+
+            .grid-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .brand-icon {
+                width: 50px;
+                height: 50px;
+                min-width: 50px;
+            }
+
+            .brand h2 { font-size: 18px; }
+        }
+
+        /* MOBILE COLLAPSIBLE SIDEBAR */
+
+        .sidebar-overlay { display: none; }
+
+        @media (max-width: 650px) {
+            .layout { display: block; }
+
+            .sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                width: 270px;
+                max-width: 85%;
+                height: 100vh;
+                padding: 28px 18px;
+                overflow-y: auto;
+                z-index: 1000;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                box-shadow: 8px 0 25px rgba(0, 0, 0, 0.2);
+            }
+
+            .sidebar.open { transform: translateX(0); }
+
+            .brand { margin-bottom: 42px; }
+
+            .brand-icon {
+                width: 54px;
+                height: 54px;
+                min-width: 54px;
+            }
+
+            .nav-label { margin: 25px 0 10px; }
+
+            .nav-link { padding: 12px; }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .topbar {
+                height: 62px;
+                padding: 0 18px;
+                justify-content: flex-start;
+                gap: 13px;
+                position: sticky;
+                top: 0;
+            }
+
+            .menu-toggle { display: flex; }
+
+            .topbar h3 { font-size: 14px; }
+
+            .topbar small { display: none; }
+
+            .content { padding: 22px 15px; }
+
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                overflow-x: auto;
+                padding: 17px;
+            }
+
+            .page-heading h1 { font-size: 22px; }
+
+            .stat-card h2 { font-size: 23px; }
+
+            .sidebar-overlay {
+                display: block;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.55);
+                z-index: 900;
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.3s ease, visibility 0.3s ease;
+            }
+
+            .sidebar-overlay.show {
+                opacity: 1;
+                visibility: visible;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">
+                <img src="{{ url_for('static', filename='logo.png') }}"
+                     alt="WattsUp logo"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <span class="brand-fallback" style="display:none;">⚡</span>
+            </div>
+
+            <div class="brand-text">
+                <h2>WattsUp</h2>
+                <p class="tagline">Know your power.<br>Control your bill.</p>
+                <p class="brand-category">HOUSEHOLD ANALYZER</p>
+            </div>
+        </div>
+
+        <div class="nav-label">MAIN MENU</div>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <span class="nav-icon">▦</span> Dashboard
+        </a>
+
+        <a href="{{ url_for('appliances') }}"
+           class="nav-link {% if request.endpoint in ['appliances', 'edit_appliance', 'delete_appliance'] %}active{% endif %}">
+            <span class="nav-icon">▤</span> Appliance Manager
+        </a>
+
+        <a href="{{ url_for('calculator') }}"
+           class="nav-link {% if request.endpoint == 'calculator' %}active{% endif %}">
+            <span class="nav-icon">▣</span> Electricity Calculator
+        </a>
+
+        <div class="nav-label">ANALYSIS TOOLS</div>
+
+        <a href="{{ url_for('dashboard') }}#top-consumers" class="nav-link">
+            <span class="nav-icon">↗</span> Top Consumers
+        </a>
+
+        <a href="{{ url_for('savings') }}"
+           class="nav-link {% if request.endpoint == 'savings' %}active{% endif %}">
+            <span class="nav-icon">♧</span> Savings Analysis
+        </a>
+
+        <a href="{{ url_for('dashboard') }}#consumption-reports" class="nav-link">
+            <span class="nav-icon">▥</span> Consumption Reports
+        </a>
+
+        <div class="nav-label">BILLING</div>
+
+        <a href="{{ url_for('comparison') }}"
+           class="nav-link {% if request.endpoint == 'comparison' %}active{% endif %}">
+            <span class="nav-icon">₱</span> Bill Comparison
+        </a>
+
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"
+         onclick="closeSidebar()"></div>
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <button class="menu-toggle"
+                    id="menuToggle"
+                    onclick="toggleSidebar()"
+                    aria-label="Open navigation menu"
+                    aria-expanded="false">
+                ☰
+            </button>
+
+            <h3>{% block header %}WattsUp Household Analyzer{% endblock %}</h3>
+
+            <small>⚡ Know your power, control your bill.</small>
+        </header>
+
+        <section class="content">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    const menuToggle = document.getElementById("menuToggle");
+
+    function toggleSidebar() {
+        const isOpen = sidebar.classList.toggle("open");
+        overlay.classList.toggle("show", isOpen);
+        menuToggle.setAttribute("aria-expanded", isOpen);
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("show");
+        menuToggle.setAttribute("aria-expanded", "false");
+    }
+
+    document.querySelectorAll(".sidebar .nav-link").forEach(link => {
+        link.addEventListener("click", function() {
+            if (window.innerWidth <= 650) {
+                closeSidebar();
+            }
+        });
+    });
+
+    window.addEventListener("resize", function() {
+        if (window.innerWidth > 650) {
+            closeSidebar();
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+[
+    {
+        "name": "Electric Fan",
+        "watts": 75,
+        "hours": 12,
+        "quantity": 2
+    },
+    {
+        "name": "Refrigerator",
+        "watts": 150,
+        "hours": 24,
+        "quantity": 1
+    },
+    {
+        "name": "Television",
+        "watts": 100,
+        "hours": 5,
+        "quantity": 1
+    },
+    {
+        "name": "Rice Cooker",
+        "watts": 700,
+        "hours": 1,
+        "quantity": 1
+    },
+    {
+        "name": "LED Bulb",
+        "watts": 10,
+        "hours": 8,
+        "quantity": 5
+    },
+    {
+        "name": "Laptop",
+        "watts": 65.0,
+        "hours": 6.0,
+        "quantity": 1
+    },
+    {
+        "name": "Washing Machine",
+        "watts": 500.0,
+        "hours": 1.5,
+        "quantity": 1
+    },
+    {
+        "name": "Test Lamp",
+        "watts": 20.0,
+        "hours": 5.0,
+        "quantity": 1
+    },
+    {
+        "name": "Phone Charger",
+        "watts": 20.0,
+        "hours": 5.0,
+        "quantity": 2
+    }
+]

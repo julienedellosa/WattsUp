@@ -1,0 +1,260 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Household Energy Analyzer{% endblock %}
+{% block header %}Household Energy Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Dashboard Overview</h1>
+    <p>Monitor your household electricity consumption, appliance usage, and estimated energy costs.</p>
+</div>
+
+<div class="grid-3">
+
+    <div class="stat-card" style="border-top:3px solid #2563eb;">
+        <p>Daily Energy Consumption</p>
+        <h2 style="color:#2563eb;">{{ "%.2f"|format(total_daily) }} <span style="font-size:14px;">kWh</span></h2>
+        <small>Total household usage per day</small>
+    </div>
+
+    <div class="stat-card" style="border-top:3px solid #38bdf8;">
+        <p>Monthly Energy Consumption</p>
+        <h2 style="color:#0284c7;">{{ "%.2f"|format(total_monthly) }} <span style="font-size:14px;">kWh</span></h2>
+        <small>Based on 30 days of usage</small>
+    </div>
+
+    <div class="stat-card" style="border-top:3px solid #60a5fa;">
+        <p>Registered Appliances</p>
+        <h2 style="color:#3b82f6;">{{ appliances|length }}</h2>
+        <small>Appliances currently monitored</small>
+    </div>
+
+</div>
+
+<div class="grid-2" style="margin-top:22px;">
+
+    <div class="card">
+        <h2>Electricity Consumption Summary</h2>
+        <p class="muted" style="font-size:12px; margin-bottom:18px;">
+            Your household's calculated energy usage.
+        </p>
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+            <span class="muted" style="font-size:13px;">Daily consumption</span>
+            <strong>{{ "%.2f"|format(total_daily) }} kWh</strong>
+        </div>
+
+        <div style="height:9px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:{{ [total_daily / 20 * 100, 100]|min }}%; background:linear-gradient(90deg,#2563eb,#38bdf8); border-radius:20px;"></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; margin:22px 0 15px;">
+            <span class="muted" style="font-size:13px;">Monthly consumption</span>
+            <strong>{{ "%.2f"|format(total_monthly) }} kWh</strong>
+        </div>
+
+        <div style="height:9px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:{{ [total_monthly / 600 * 100, 100]|min }}%; background:linear-gradient(90deg,#0284c7,#60a5fa); border-radius:20px;"></div>
+        </div>
+
+        <p class="muted" style="font-size:11px; margin-top:18px;">
+            The progress bars use reference scales of 20 kWh/day and 600 kWh/month.
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>Quick Actions</h2>
+        <p class="muted" style="font-size:12px; margin-bottom:18px;">
+            Access the main functions of your analyzer.
+        </p>
+
+        <div style="display:grid; gap:12px;">
+
+            <a href="{{ url_for('appliances') }}" class="btn">
+                + Manage Appliances
+            </a>
+
+            <a href="{{ url_for('calculator') }}" class="btn btn-secondary">
+                Calculate Electricity Bill
+            </a>
+
+            <a href="{{ url_for('savings') }}" class="btn btn-secondary">
+                Analyze Potential Savings
+            </a>
+
+            <a href="{{ url_for('comparison') }}" class="btn btn-secondary">
+                Compare Electricity Bill
+            </a>
+
+        </div>
+    </div>
+
+</div>
+
+<div class="card section-anchor" id="top-consumers" style="margin-top:22px;">
+    <h2>🏆 Top 5 Energy-Consuming Appliances</h2>
+    <p class="muted" style="font-size:12px; margin-bottom:18px;">
+        Appliances ranked according to their daily electricity consumption.
+    </p>
+
+    {% if top_appliances %}
+
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Appliance</th>
+                    <th>Daily Consumption</th>
+                    <th>Share of Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for appliance in top_appliances %}
+                <tr>
+                    <td>
+                        {% if loop.index == 1 %}
+                            🥇
+                        {% elif loop.index == 2 %}
+                            🥈
+                        {% elif loop.index == 3 %}
+                            🥉
+                        {% else %}
+                            {{ loop.index }}
+                        {% endif %}
+                    </td>
+
+                    <td><strong>{{ appliance.name }}</strong></td>
+
+                    <td>{{ "%.3f"|format(appliance.daily_kwh) }} kWh</td>
+
+                    <td>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div style="width:100px; height:7px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
+                                <div style="height:100%; width:{{ appliance.percentage }}%; background:linear-gradient(90deg,#2563eb,#38bdf8); border-radius:20px;"></div>
+                            </div>
+                            <span>{{ "%.1f"|format(appliance.percentage) }}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+        <p class="muted">No appliances registered yet. Add appliances to see your top consumers.</p>
+    {% endif %}
+</div>
+
+<div class="card section-anchor" id="consumption-reports">
+    <h2>📊 Monthly Consumption Report</h2>
+    <p class="muted" style="font-size:12px; margin-bottom:20px;">
+        Estimated monthly electricity consumption based on your registered appliances.
+    </p>
+
+    {% if appliances %}
+        <div style="height:300px; position:relative;">
+            <canvas id="consumptionChart"></canvas>
+        </div>
+    {% else %}
+        <p class="muted">Add appliances to generate your consumption report.</p>
+    {% endif %}
+</div>
+
+{% if appliances %}
+<script>
+    const applianceNames = {{ appliances | map(attribute='name') | list | tojson }};
+
+    const applianceConsumption = [
+        {% for appliance in appliances %}
+            {{ (appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000 * 30)|round(3) }}{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const chartCanvas = document.getElementById('consumptionChart');
+
+    new Chart(chartCanvas, {
+        type: 'bar',
+
+        data: {
+            labels: applianceNames,
+            datasets: [{
+                label: 'Monthly Consumption (kWh)',
+                data: applianceConsumption,
+
+                backgroundColor: [
+                    '#2563eb',
+                    '#38bdf8',
+                    '#60a5fa',
+                    '#0284c7',
+                    '#7dd3fc',
+                    '#1d4ed8',
+                    '#93c5fd'
+                ],
+
+                borderRadius: 7,
+                maxBarThickness: 55
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: false
+                },
+
+                tooltip: {
+                    backgroundColor: '#101827',
+                    titleColor: '#ffffff',
+                    bodyColor: '#e0f2fe',
+
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toFixed(2) + ' kWh';
+                        }
+                    }
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+
+                    title: {
+                        display: true,
+                        text: 'Monthly Consumption (kWh)',
+                        color: '#64748b'
+                    },
+
+                    ticks: {
+                        color: '#64748b'
+                    },
+
+                    grid: {
+                        color: '#e2eaf3'
+                    }
+                },
+
+                x: {
+                    ticks: {
+                        color: '#64748b'
+                    },
+
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+
+{% endblock %}

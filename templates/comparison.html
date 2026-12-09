@@ -1,0 +1,244 @@
+
+{% extends "base.html" %}
+
+{% block title %}Bill Comparison | Household Energy Analyzer{% endblock %}
+{% block header %}Electricity Bill Comparison{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <h1>Bill Comparison</h1>
+    <p>Compare your estimated household electricity bill with your actual utility bill.</p>
+</div>
+
+<div class="grid-2">
+
+    <div class="card">
+        <h2 style="color:#2563eb;">₱ Bill Comparison Calculator</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:20px;">
+            Enter your electricity rate and actual bill amount to calculate the difference.
+        </p>
+
+        <form method="POST" action="{{ url_for('comparison') }}">
+
+            <label>
+                Electricity Rate (₱/kWh)
+                <input
+                    type="number"
+                    name="rate"
+                    min="0.01"
+                    step="any"
+                    value="{{ rate }}"
+                    required>
+            </label>
+
+            <label>
+                Actual Electricity Bill (₱)
+                <input
+                    type="number"
+                    name="actual_bill"
+                    min="0"
+                    step="any"
+                    placeholder="Enter your actual bill"
+                    value="{{ actual_bill if actual_bill is not none else '' }}"
+                    required>
+            </label>
+
+            <button type="submit" class="btn" style="width:100%;">
+                Compare Electricity Bills
+            </button>
+
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="color:#2563eb;">Comparison Information</h2>
+
+        <p class="muted" style="font-size:12px; margin-bottom:15px;">
+            Your estimated bill is calculated using your registered household appliances.
+        </p>
+
+        <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Estimated Monthly Bill</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Monthly Consumption × Electricity Rate
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #38bdf8; padding:15px; border-radius:9px; margin-bottom:12px;">
+            <strong style="font-size:13px; color:#0369a1;">Bill Difference</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Actual Bill − Estimated Bill
+            </p>
+        </div>
+
+        <div style="background:#eff6ff; border-left:4px solid #60a5fa; padding:15px; border-radius:9px;">
+            <strong style="font-size:13px; color:#1d4ed8;">Percentage Difference</strong>
+            <p style="font-size:12px; margin-top:7px; color:#334155;">
+                Absolute Difference ÷ Estimated Bill × 100
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<div class="grid-2" style="margin-top:5px;">
+
+    <div class="stat-card">
+        <p>Household Monthly Consumption</p>
+        <h2 style="color:#2563eb;">
+            {{ "%.2f"|format(total_monthly) }}
+            <span style="font-size:14px;">kWh</span>
+        </h2>
+        <small>Based on registered appliances</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Estimated Monthly Bill</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(estimated_bill) }}
+        </h2>
+        <small>At ₱{{ "%.2f"|format(rate) }} per kWh</small>
+    </div>
+
+</div>
+
+{% if comparison_done %}
+
+<div class="page-heading" style="margin-top:25px;">
+    <h2 style="font-size:19px; color:#2563eb;">Comparison Results</h2>
+    <p>Your estimated and actual electricity bills have been compared.</p>
+</div>
+
+<div class="grid-3">
+
+    <div class="stat-card">
+        <p>Estimated Electricity Bill</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(estimated_bill) }}
+        </h2>
+        <small>Calculated household bill</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Actual Electricity Bill</p>
+        <h2 style="color:#2563eb;">
+            ₱{{ "{:,.2f}".format(actual_bill) }}
+        </h2>
+        <small>Bill provided by your utility company</small>
+    </div>
+
+    <div class="stat-card">
+        <p>Bill Difference</p>
+
+        <h2 style="color:#2563eb;">
+            {% if difference > 0 %}+{% elif difference < 0 %}-{% endif %}₱{{ "{:,.2f}".format(difference|abs) }}
+        </h2>
+
+        <small>
+            {% if result_status == 'higher' %}
+                Actual bill is higher
+            {% elif result_status == 'lower' %}
+                Actual bill is lower
+            {% else %}
+                Bills match
+            {% endif %}
+        </small>
+    </div>
+
+</div>
+
+<div class="card" style="margin-top:22px;">
+
+    <h2 style="color:#2563eb;">Comparison Analysis</h2>
+
+    {% if result_status == 'higher' %}
+
+        <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:18px; border-radius:10px;">
+            <h3 style="color:#1d4ed8;">Actual Bill Is Higher</h3>
+            <p style="font-size:13px; line-height:1.7; margin-top:8px; color:#334155;">
+                Your actual electricity bill is ₱{{ "{:,.2f}".format(difference|abs) }}
+                higher than the estimated bill.
+                This represents a difference of {{ "%.2f"|format(variance_percentage) }}%.
+            </p>
+        </div>
+
+    {% elif result_status == 'lower' %}
+
+        <div style="background:#eff6ff; border-left:4px solid #38bdf8; padding:18px; border-radius:10px;">
+            <h3 style="color:#0369a1;">Actual Bill Is Lower</h3>
+            <p style="font-size:13px; line-height:1.7; margin-top:8px; color:#334155;">
+                Your actual electricity bill is ₱{{ "{:,.2f}".format(difference|abs) }}
+                lower than the estimated bill.
+                This represents a difference of {{ "%.2f"|format(variance_percentage) }}%.
+            </p>
+        </div>
+
+    {% else %}
+
+        <div style="background:#eff6ff; border-left:4px solid #2563eb; padding:18px; border-radius:10px;">
+            <h3 style="color:#1d4ed8;">Bills Match!</h3>
+            <p style="font-size:13px; line-height:1.7; margin-top:8px; color:#334155;">
+                Your actual electricity bill is equal to your estimated electricity bill.
+            </p>
+        </div>
+
+    {% endif %}
+
+    <div style="margin-top:22px;">
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="font-size:12px;">Estimated Bill</strong>
+            <span style="font-size:12px;">₱{{ "{:,.2f}".format(estimated_bill) }}</span>
+        </div>
+
+        <div style="height:13px; background:#e2e8f0; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:{{ estimated_bill / [estimated_bill, actual_bill, 1]|max * 100 }}%; background:#2563eb; border-radius:20px;"></div>
+        </div>
+
+    </div>
+
+    <div style="margin-top:18px;">
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong style="font-size:12px;">Actual Bill</strong>
+            <span style="font-size:12px;">₱{{ "{:,.2f}".format(actual_bill) }}</span>
+        </div>
+
+        <div style="height:13px; background:#e2e8f0; border-radius:20px; overflow:hidden;">
+            <div style="height:100%; width:{{ actual_bill / [estimated_bill, actual_bill, 1]|max * 100 }}%; background:#38bdf8; border-radius:20px;"></div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+<div class="card" style="margin-top:22px;">
+
+    <h2 style="color:#2563eb;">Household Consumption Reference</h2>
+
+    <p class="muted" style="font-size:12px; margin-bottom:15px;">
+        The following values are used to estimate your electricity bill.
+    </p>
+
+    <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #e2e8f0;">
+        <span class="muted" style="font-size:13px;">Daily Consumption</span>
+        <strong>{{ "%.3f"|format(total_daily) }} kWh</strong>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #e2e8f0;">
+        <span class="muted" style="font-size:13px;">Monthly Consumption</span>
+        <strong>{{ "%.2f"|format(total_monthly) }} kWh</strong>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; padding:12px 0;">
+        <span class="muted" style="font-size:13px;">Electricity Rate</span>
+        <strong>₱{{ "%.2f"|format(rate) }}/kWh</strong>
+    </div>
+
+</div>
+
+{% endblock %}
