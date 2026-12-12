@@ -2,7 +2,6 @@
 import os
 import re
 import secrets
-from datetime import datetime
 
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_sqlalchemy import SQLAlchemy
@@ -181,6 +180,40 @@ def calculate_total_usage(appliances):
         total_monthly += monthly
 
     return total_daily, total_monthly
+
+
+# ==========================================
+# TOP CONSUMERS
+# ==========================================
+
+def get_top_appliances(appliances, limit=5):
+
+    total_daily, _ = calculate_total_usage(appliances)
+
+    top_appliances = []
+
+    for appliance in appliances:
+
+        daily_kwh, monthly_kwh = calculate_appliance_usage(appliance)
+
+        percentage = (
+            (daily_kwh / total_daily) * 100
+            if total_daily > 0
+            else 0
+        )
+
+        top_appliances.append({
+            **appliance,
+            "daily_kwh": daily_kwh,
+            "monthly_kwh": monthly_kwh,
+            "percentage": percentage
+        })
+
+    return sorted(
+        top_appliances,
+        key=lambda appliance: appliance["daily_kwh"],
+        reverse=True
+    )[:limit]
 
 
 # ==========================================
@@ -413,13 +446,17 @@ def logout():
 def dashboard():
 
     appliances = get_appliances()
+
     total_daily, total_monthly = calculate_total_usage(appliances)
+
+    top_appliances = get_top_appliances(appliances)
 
     return render_template(
         "dashboard.html",
         appliances=appliances,
         total_daily=total_daily,
-        total_monthly=total_monthly
+        total_monthly=total_monthly,
+        top_appliances=top_appliances
     )
 
 
