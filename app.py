@@ -502,18 +502,107 @@ def calculator():
 # SAVINGS ANALYSIS
 # ==========================================
 
-@app.route("/savings")
+@app.route("/savings", methods=["GET", "POST"])
 @login_required
 def savings():
 
     appliances = get_appliances()
-    total_daily, total_monthly = calculate_total_usage(appliances)
+
+    calculated = False
+    selected_appliance = None
+    selected_index = None
+
+    new_hours = 0
+    rate = 12.00
+
+    original_daily = 0
+    reduced_daily = 0
+    daily_savings = 0
+    monthly_savings = 0
+    money_savings = 0
+    old_hours = 0
+
+    if request.method == "POST":
+
+        try:
+            selected_index = int(
+                request.form.get("appliance_index", "")
+            )
+
+            new_hours = float(
+                request.form.get("new_hours", "")
+            )
+
+            rate = float(
+                request.form.get("rate", 12.00)
+            )
+
+            if selected_index < 0 or selected_index >= len(appliances):
+                raise ValueError
+
+            selected_appliance = appliances[selected_index]
+
+            old_hours = float(selected_appliance["hours"])
+
+            if (
+                new_hours < 0
+                or new_hours > old_hours
+                or rate <= 0
+            ):
+                raise ValueError
+
+            original_daily = (
+                selected_appliance["watts"]
+                * old_hours
+                * selected_appliance["quantity"]
+            ) / 1000
+
+            reduced_daily = (
+                selected_appliance["watts"]
+                * new_hours
+                * selected_appliance["quantity"]
+            ) / 1000
+
+            daily_savings = original_daily - reduced_daily
+
+            monthly_savings = daily_savings * 30
+
+            money_savings = monthly_savings * rate
+
+            calculated = True
+
+        except (ValueError, TypeError):
+            flash(
+                "Please select a valid appliance and enter valid operating hours and electricity rate. Reduced hours cannot exceed original hours.",
+                "error"
+            )
+
+            selected_index = None
+            selected_appliance = None
+            new_hours = 0
+            rate = 12.00
+
+        except Exception:
+            app.logger.exception("Savings analysis failed.")
+            flash(
+                "Unable to calculate savings. Please try again.",
+                "error"
+            )
 
     return render_template(
         "savings.html",
         appliances=appliances,
-        total_daily=total_daily,
-        total_monthly=total_monthly
+        calculated=calculated,
+        selected_appliance=selected_appliance,
+        selected_index=selected_index,
+        new_hours=new_hours,
+        rate=rate,
+        old_hours=old_hours,
+        original_daily=original_daily,
+        reduced_daily=reduced_daily,
+        daily_savings=daily_savings,
+        monthly_savings=monthly_savings,
+        money_savings=money_savings
     )
 
 
