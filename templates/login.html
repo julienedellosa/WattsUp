@@ -1,0 +1,101 @@
+
+{% extends "base.html" %}
+
+{% block title %}Login | WattsUp{% endblock %}
+{% block header %}Welcome Back{% endblock %}
+
+{% block content %}
+
+<div style="max-width:440px; margin:45px auto;">
+    <div class="card" style="padding:30px;">
+
+        <div style="text-align:center; margin-bottom:25px;">
+            <h1 style="color:#2563eb; font-size:28px;">Welcome to WattsUp</h1>
+            <p class="muted">Log in to manage your household energy.</p>
+        </div>
+
+        <!-- GOOGLE SIGN IN -->
+        <a href="{{ url_for('google_login') }}"
+           style="
+               display:flex;
+               align-items:center;
+               justify-content:center;
+               gap:12px;
+               width:100%;
+               padding:12px;
+               border:1px solid #d1d5db;
+               border-radius:8px;
+               background:#ffffff;
+               color:#374151;
+               font-weight:600;
+               font-size:14px;
+               text-decoration:none;
+               box-sizing:border-box;
+               transition:background .2s;
+           "
+           onmouseover="this.style.background='#f8fafc'"
+           onmouseout="this.style.background='#ffffff'">
+
+            <svg width="20" height="20" viewBox="0 0 48 48">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.85 46.98 31.72 46.98 24.55z"/>
+                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.12.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+
+            Continue with Google
+        </a>
+
+        <!-- DIVIDER -->
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:12px;
+            margin:23px 0;
+            color:#94a3b8;
+            font-size:12px;
+        ">
+            <div style="flex:1; height:1px; background:#e2e8f0;"></div>
+            OR
+            <div style="flex:1; height:1px; background:#e2e8f0;"></div>
+        </div>
+
+        <!-- EMAIL LOGIN -->
+        <form method="POST" action="{{ url_for('login') }}">
+
+            <label>Email Address
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    required
+                    autocomplete="email">
+            </label>
+
+            <label>Password
+                <input
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                    autocomplete="current-password">
+            </label>
+
+            <button type="submit" class="btn" style="width:100%; margin-top:12px;">
+                Log In
+            </button>
+
+        </form>
+
+        <p style="text-align:center; margin-top:22px; font-size:14px;">
+            Don't have an account?
+            <a href="{{ url_for('register') }}"
+               style="color:#2563eb; font-weight:600; text-decoration:none;">
+                Create an account
+            </a>
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

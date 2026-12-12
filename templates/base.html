@@ -96,9 +96,7 @@
             color: white;
         }
 
-        .brand-text {
-            min-width: 0;
-        }
+        .brand-text { min-width: 0; }
 
         .brand h2 {
             font-size: 20px;
@@ -167,6 +165,49 @@
             font-size: 16px;
         }
 
+        /* ACCOUNT SECTION */
+
+        .account-section {
+            margin-top: 35px;
+            padding: 17px 10px 5px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .account-label {
+            color: #71869d;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            margin-bottom: 13px;
+        }
+
+        .account-username {
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .logout-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 9px;
+            background: rgba(224, 82, 96, 0.09);
+            color: #fda4af;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .logout-link:hover {
+            background: rgba(224, 82, 96, 0.18);
+            color: #fecdd3;
+        }
+
         /* MAIN CONTENT */
 
         .main {
@@ -174,6 +215,15 @@
             width: calc(100% - 255px);
             min-height: 100vh;
         }
+
+        /* VISITOR LAYOUT */
+
+        .layout.visitor .main {
+            margin-left: 0;
+            width: 100%;
+        }
+
+        /* TOPBAR */
 
         .topbar {
             height: 76px;
@@ -195,13 +245,13 @@
             letter-spacing: -0.3px;
         }
 
-        .topbar small {
+        .topbar-date {
             color: var(--muted);
-            font-size: 11px;
-            font-weight: 500;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            margin-left: auto;
         }
-
-        /* MOBILE MENU BUTTON */
 
         .menu-toggle {
             display: none;
@@ -222,6 +272,10 @@
             padding: 32px 35px;
             max-width: 1500px;
             margin: auto;
+        }
+
+        .layout.visitor .content {
+            max-width: 1100px;
         }
 
         .page-heading { margin-bottom: 25px; }
@@ -444,8 +498,6 @@
             font-size: 11px;
         }
 
-        /* ACCESSIBILITY */
-
         .section-anchor { scroll-margin-top: 95px; }
 
         button:focus-visible,
@@ -464,6 +516,11 @@
                 width: calc(100% - 210px);
             }
 
+            .layout.visitor .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
             .content { padding: 25px 20px; }
 
             .grid-3 {
@@ -479,7 +536,7 @@
             .brand h2 { font-size: 18px; }
         }
 
-        /* MOBILE COLLAPSIBLE SIDEBAR */
+        /* MOBILE */
 
         .sidebar-overlay { display: none; }
 
@@ -521,10 +578,15 @@
                 width: 100%;
             }
 
+            .layout.visitor .main {
+                margin-left: 0;
+                width: 100%;
+            }
+
             .topbar {
                 height: 62px;
                 padding: 0 18px;
-                justify-content: flex-start;
+                justify-content: space-between;
                 gap: 13px;
                 position: sticky;
                 top: 0;
@@ -532,9 +594,11 @@
 
             .menu-toggle { display: flex; }
 
+            .layout.visitor .menu-toggle { display: none; }
+
             .topbar h3 { font-size: 14px; }
 
-            .topbar small { display: none; }
+            .topbar-date { font-size: 10px; }
 
             .content { padding: 22px 15px; }
 
@@ -568,11 +632,30 @@
                 visibility: visible;
             }
         }
+
+        @media (max-width: 380px) {
+            .topbar {
+                padding: 0 12px;
+                gap: 9px;
+            }
+
+            .topbar h3 { font-size: 12px; }
+
+            .topbar-date { font-size: 9px; }
+
+            .menu-toggle {
+                width: 36px;
+                height: 36px;
+            }
+        }
     </style>
 </head>
 
 <body>
-<div class="layout">
+
+<div class="layout {% if not current_user.is_authenticated %}visitor{% endif %}">
+
+    {% if current_user.is_authenticated %}
 
     <aside class="sidebar" id="sidebar">
 
@@ -630,15 +713,30 @@
             <span class="nav-icon">₱</span> Bill Comparison
         </a>
 
+        <div class="account-section">
+            <div class="account-label">MY ACCOUNT</div>
+
+            <div class="account-username">
+                {{ current_user.username }}
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-link">
+                <span>↪</span> Log Out
+            </a>
+        </div>
+
     </aside>
 
     <div class="sidebar-overlay" id="sidebarOverlay"
          onclick="closeSidebar()"></div>
 
+    {% endif %}
+
     <main class="main">
 
         <header class="topbar">
 
+            {% if current_user.is_authenticated %}
             <button class="menu-toggle"
                     id="menuToggle"
                     onclick="toggleSidebar()"
@@ -646,10 +744,18 @@
                     aria-expanded="false">
                 ☰
             </button>
+            {% endif %}
 
-            <h3>{% block header %}WattsUp Household Analyzer{% endblock %}</h3>
+            <h3>
+                {% if request.endpoint == 'dashboard' %}
+                    Energy Overview
+                {% else %}
+                    {% block header %}WattsUp Household Analyzer{% endblock %}
+                {% endif %}
+            </h3>
 
-            <small>⚡ Know your power, control your bill.</small>
+            <span class="topbar-date" id="topbarDate"></span>
+
         </header>
 
         <section class="content">
@@ -676,12 +782,16 @@
     const menuToggle = document.getElementById("menuToggle");
 
     function toggleSidebar() {
+        if (!sidebar || !overlay || !menuToggle) return;
+
         const isOpen = sidebar.classList.toggle("open");
         overlay.classList.toggle("show", isOpen);
         menuToggle.setAttribute("aria-expanded", isOpen);
     }
 
     function closeSidebar() {
+        if (!sidebar || !overlay || !menuToggle) return;
+
         sidebar.classList.remove("open");
         overlay.classList.remove("show");
         menuToggle.setAttribute("aria-expanded", "false");
@@ -700,6 +810,22 @@
             closeSidebar();
         }
     });
+
+    /* CURRENT DATE */
+
+    function updateTopbarDate() {
+        const dateElement = document.getElementById("topbarDate");
+
+        if (dateElement) {
+            dateElement.textContent = new Date().toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric"
+            });
+        }
+    }
+
+    updateTopbarDate();
 </script>
 
 </body>

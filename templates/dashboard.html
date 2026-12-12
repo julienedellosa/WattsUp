@@ -1,260 +1,1187 @@
 
 {% extends "base.html" %}
 
-{% block title %}Dashboard | Household Energy Analyzer{% endblock %}
-{% block header %}Household Energy Dashboard{% endblock %}
+{% block title %}Dashboard | WattsUp{% endblock %}
+{% block header %}{% endblock %}
 
 {% block content %}
 
-<div class="page-heading">
-    <h1>Dashboard Overview</h1>
-    <p>Monitor your household electricity consumption, appliance usage, and estimated energy costs.</p>
-</div>
+<style>
+/* =========================================
+   WATTSUP PREMIUM DASHBOARD
+========================================= */
 
-<div class="grid-3">
+.topbar small {
+    display: none !important;
+}
 
-    <div class="stat-card" style="border-top:3px solid #2563eb;">
-        <p>Daily Energy Consumption</p>
-        <h2 style="color:#2563eb;">{{ "%.2f"|format(total_daily) }} <span style="font-size:14px;">kWh</span></h2>
-        <small>Total household usage per day</small>
+.dashboard-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dashboard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: -10px;
+}
+
+.dashboard-heading h1 {
+    font-size: 27px;
+    font-weight: 750;
+    color: #101827;
+    margin-bottom: 6px;
+}
+
+.dashboard-heading p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.dashboard-date {
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ABOUT WATTSUP */
+
+.about-wattsup {
+    background: linear-gradient(115deg, #101827, #1e3a5f);
+    color: white;
+    border-radius: 17px;
+    padding: 23px 25px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 7px 20px rgba(16, 24, 39, 0.10);
+}
+
+.about-wattsup::after {
+    content: "⚡";
+    position: absolute;
+    right: 35px;
+    top: 12px;
+    font-size: 85px;
+    opacity: 0.09;
+    pointer-events: none;
+}
+
+.about-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 12px;
+}
+
+.about-icon {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.about-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #7dd3fc;
+    font-weight: 800;
+}
+
+.about-wattsup h2 {
+    color: white;
+    font-size: 21px;
+    margin-bottom: 9px;
+}
+
+.about-wattsup p {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.75;
+    max-width: 850px;
+    margin: 0;
+}
+
+.about-wattsup details {
+    position: relative;
+    z-index: 1;
+}
+
+.about-wattsup summary {
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 13px;
+    width: fit-content;
+}
+
+/* STATISTIC CARDS */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.dashboard-stat {
+    background: white;
+    border: 1px solid #e2eaf3;
+    border-radius: 15px;
+    padding: 19px;
+    min-width: 0;
+    box-shadow: 0 4px 13px rgba(15, 23, 42, 0.035);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 20px rgba(37, 99, 235, 0.08);
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+    gap: 8px;
+}
+
+.stat-icon {
+    width: 39px;
+    height: 39px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 11px;
+    font-size: 19px;
+}
+
+.stat-icon.blue {
+    color: #2563eb;
+    background: #eff6ff;
+}
+
+.stat-icon.cyan {
+    color: #0284c7;
+    background: #e0f2fe;
+}
+
+.stat-icon.sky {
+    color: #3b82f6;
+    background: #dbeafe;
+}
+
+.stat-icon.navy {
+    color: #1e40af;
+    background: #dbeafe;
+}
+
+.stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+}
+
+.stat-value {
+    font-size: clamp(20px, 2vw, 27px);
+    font-weight: 800;
+    color: #101827;
+    letter-spacing: -0.8px;
+    overflow-wrap: anywhere;
+}
+
+.stat-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0;
+}
+
+.stat-description {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+/* DASHBOARD PANELS */
+
+.dashboard-panel {
+    background: white;
+    border: 1px solid #e2eaf3;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 4px 13px rgba(15, 23, 42, 0.035);
+    min-width: 0;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 19px;
+}
+
+.panel-heading h2 {
+    color: #101827;
+    font-size: 16px;
+    font-weight: 750;
+    margin-bottom: 5px;
+}
+
+.panel-heading p {
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.panel-tag {
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 7px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+/* SUMMARY PROGRESS */
+
+.summary-item {
+    margin-bottom: 23px;
+}
+
+.summary-item:last-child {
+    margin-bottom: 0;
+}
+
+.summary-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+    font-size: 12px;
+}
+
+.summary-label span {
+    color: #64748b;
+}
+
+.summary-label strong {
+    color: #101827;
+    font-size: 13px;
+}
+
+.summary-track {
+    height: 10px;
+    background: #e0f2fe;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.summary-fill {
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.5s ease;
+}
+
+.summary-fill.daily {
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+}
+
+.summary-fill.monthly {
+    background: linear-gradient(90deg, #0284c7, #60a5fa);
+}
+
+.summary-note {
+    color: #94a3b8;
+    font-size: 10px;
+    margin-top: 18px;
+    line-height: 1.5;
+}
+
+/* ENERGY INSIGHT */
+
+.energy-insight {
+    background: linear-gradient(120deg, #eff6ff, #e0f2fe);
+    border: 1px solid #bfdbfe;
+    border-radius: 13px;
+    padding: 17px;
+    margin-top: 20px;
+}
+
+.insight-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.insight-text {
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* QUICK ACTIONS */
+
+.quick-actions {
+    display: grid;
+    gap: 10px;
+}
+
+.quick-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2eaf3;
+    border-radius: 11px;
+    transition: all 0.2s ease;
+}
+
+.quick-action:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    transform: translateX(3px);
+}
+
+.action-icon {
+    width: 36px;
+    height: 36px;
+    background: #eff6ff;
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.action-text {
+    flex: 1;
+}
+
+.action-text strong {
+    display: block;
+    font-size: 12px;
+    color: #101827;
+}
+
+.action-text small {
+    display: block;
+    font-size: 10px;
+    color: #94a3b8;
+    margin-top: 3px;
+}
+
+.action-arrow {
+    color: #94a3b8;
+    font-size: 16px;
+}
+
+/* TOP CONSUMERS */
+
+.consumer-list {
+    display: grid;
+    gap: 18px;
+}
+
+.consumer-item {
+    display: grid;
+    grid-template-columns: 35px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.consumer-rank {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.consumer-info {
+    min-width: 0;
+}
+
+.consumer-name {
+    color: #101827;
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    margin-bottom: 7px;
+}
+
+.consumer-track {
+    height: 7px;
+    width: 100%;
+    background: #e0f2fe;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.consumer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    border-radius: 20px;
+}
+
+.consumer-value {
+    text-align: right;
+    min-width: 75px;
+}
+
+.consumer-value strong {
+    display: block;
+    font-size: 11px;
+    color: #101827;
+}
+
+.consumer-value small {
+    display: block;
+    font-size: 10px;
+    color: #94a3b8;
+    margin-top: 3px;
+}
+
+/* TABLE */
+
+.dashboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 23px;
+    font-size: 12px;
+}
+
+.dashboard-table th {
+    background: #f8fafc;
+    color: #64748b;
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 12px;
+    border-bottom: 1px solid #e2eaf3;
+}
+
+.dashboard-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+}
+
+.dashboard-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* CHART */
+
+.chart-container {
+    position: relative;
+    height: 320px;
+    width: 100%;
+}
+
+.empty-dashboard {
+    text-align: center;
+    padding: 30px 15px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+}
+
+.empty-dashboard-icon {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.empty-dashboard p {
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 850px) {
+    .dashboard-main-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .dashboard-heading {
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    .dashboard-page {
+        gap: 14px;
+    }
+
+    .dashboard-heading h1 {
+        font-size: 22px;
+    }
+
+    .dashboard-heading p {
+        margin-bottom: 0;
+    }
+
+    .dashboard-stats {
+        gap: 10px;
+    }
+
+    .dashboard-stat {
+        padding: 14px;
+    }
+
+    .stat-value {
+        font-size: 21px;
+    }
+
+    .dashboard-panel {
+        padding: 17px;
+    }
+
+    .about-wattsup {
+        padding: 19px;
+    }
+
+    .about-wattsup h2 {
+        font-size: 18px;
+    }
+
+    .consumer-item {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+
+    .consumer-value {
+        min-width: 65px;
+    }
+
+    .chart-container {
+        height: 270px;
+    }
+}
+</style>
+
+
+<div class="dashboard-page">
+
+    <!-- WELCOME HEADER -->
+
+    <div class="dashboard-heading">
+        <div>
+            <h1>Welcome to WattsUp ⚡</h1>
+            <p>Your household energy performance at a glance.</p>
+        </div>
     </div>
 
-    <div class="stat-card" style="border-top:3px solid #38bdf8;">
-        <p>Monthly Energy Consumption</p>
-        <h2 style="color:#0284c7;">{{ "%.2f"|format(total_monthly) }} <span style="font-size:14px;">kWh</span></h2>
-        <small>Based on 30 days of usage</small>
-    </div>
 
-    <div class="stat-card" style="border-top:3px solid #60a5fa;">
-        <p>Registered Appliances</p>
-        <h2 style="color:#3b82f6;">{{ appliances|length }}</h2>
-        <small>Appliances currently monitored</small>
-    </div>
+    <!-- ABOUT WATTSUP -->
 
-</div>
+    <div class="about-wattsup">
 
-<div class="grid-2" style="margin-top:22px;">
+        <div class="about-top">
+            <div class="about-icon">⚡</div>
+            <span class="about-label">GET TO KNOW WATTSUP</span>
+        </div>
 
-    <div class="card">
-        <h2>Electricity Consumption Summary</h2>
-        <p class="muted" style="font-size:12px; margin-bottom:18px;">
-            Your household's calculated energy usage.
+        <h2>Know your power. Control your bill.</h2>
+
+        <p>
+            WattsUp is a household electricity analysis platform designed
+            to help you monitor, calculate, and understand your electricity
+            consumption. By tracking your appliances and analyzing their
+            energy usage, WattsUp provides insights into electricity costs
+            and practical opportunities to improve energy efficiency
+            and manage your monthly bills.
         </p>
 
-        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
-            <span class="muted" style="font-size:13px;">Daily consumption</span>
-            <strong>{{ "%.2f"|format(total_daily) }} kWh</strong>
-        </div>
+        <details>
+            <summary>Learn more about WattsUp</summary>
+            <p style="margin-top:10px;">
+                Explore your household's energy consumption, identify
+                appliances that use the most electricity, estimate your
+                monthly electricity bill, and discover potential savings
+                through smarter energy management.
+            </p>
+        </details>
 
-        <div style="height:9px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
-            <div style="height:100%; width:{{ [total_daily / 20 * 100, 100]|min }}%; background:linear-gradient(90deg,#2563eb,#38bdf8); border-radius:20px;"></div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; margin:22px 0 15px;">
-            <span class="muted" style="font-size:13px;">Monthly consumption</span>
-            <strong>{{ "%.2f"|format(total_monthly) }} kWh</strong>
-        </div>
-
-        <div style="height:9px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
-            <div style="height:100%; width:{{ [total_monthly / 600 * 100, 100]|min }}%; background:linear-gradient(90deg,#0284c7,#60a5fa); border-radius:20px;"></div>
-        </div>
-
-        <p class="muted" style="font-size:11px; margin-top:18px;">
-            The progress bars use reference scales of 20 kWh/day and 600 kWh/month.
-        </p>
     </div>
 
-    <div class="card">
-        <h2>Quick Actions</h2>
-        <p class="muted" style="font-size:12px; margin-bottom:18px;">
-            Access the main functions of your analyzer.
-        </p>
 
-        <div style="display:grid; gap:12px;">
+    <!-- STATISTIC CARDS -->
 
-            <a href="{{ url_for('appliances') }}" class="btn">
-                + Manage Appliances
-            </a>
+    <div class="dashboard-stats">
 
-            <a href="{{ url_for('calculator') }}" class="btn btn-secondary">
-                Calculate Electricity Bill
-            </a>
+        <div class="dashboard-stat">
+            <div class="stat-top">
+                <div class="stat-icon blue">⚡</div>
+                <span class="stat-label">Daily Usage</span>
+            </div>
 
-            <a href="{{ url_for('savings') }}" class="btn btn-secondary">
-                Analyze Potential Savings
-            </a>
+            <div class="stat-value">
+                {{ "%.2f"|format(total_daily) }}
+                <span class="stat-unit">kWh</span>
+            </div>
 
-            <a href="{{ url_for('comparison') }}" class="btn btn-secondary">
-                Compare Electricity Bill
-            </a>
-
+            <p class="stat-description">
+                Estimated household usage per day
+            </p>
         </div>
+
+        <div class="dashboard-stat">
+            <div class="stat-top">
+                <div class="stat-icon cyan">📊</div>
+                <span class="stat-label">Monthly Usage</span>
+            </div>
+
+            <div class="stat-value">
+                {{ "%.2f"|format(total_monthly) }}
+                <span class="stat-unit">kWh</span>
+            </div>
+
+            <p class="stat-description">
+                Based on 30 days of usage
+            </p>
+        </div>
+
+        <div class="dashboard-stat">
+            <div class="stat-top">
+                <div class="stat-icon sky">💰</div>
+                <span class="stat-label">Estimated Bill</span>
+            </div>
+
+            <div class="stat-value">
+                ₱{{ "{:,.2f}".format(total_monthly * 12) }}
+            </div>
+
+            <p class="stat-description">
+                Based on an assumed rate of ₱12.00/kWh
+            </p>
+        </div>
+
+        <div class="dashboard-stat">
+            <div class="stat-top">
+                <div class="stat-icon navy">🔌</div>
+                <span class="stat-label">Appliances</span>
+            </div>
+
+            <div class="stat-value">
+                {{ appliances|length }}
+            </div>
+
+            <p class="stat-description">
+                Currently registered appliances
+            </p>
+        </div>
+
     </div>
 
-</div>
 
-<div class="card section-anchor" id="top-consumers" style="margin-top:22px;">
-    <h2>🏆 Top 5 Energy-Consuming Appliances</h2>
-    <p class="muted" style="font-size:12px; margin-bottom:18px;">
-        Appliances ranked according to their daily electricity consumption.
-    </p>
+    <!-- SUMMARY AND QUICK ACTIONS -->
 
-    {% if top_appliances %}
+    <div class="dashboard-main-grid"
+         style="display:grid; grid-template-columns:1.4fr 1fr; gap:18px;">
 
-    <div style="overflow-x:auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Rank</th>
-                    <th>Appliance</th>
-                    <th>Daily Consumption</th>
-                    <th>Share of Total</th>
-                </tr>
-            </thead>
+        <!-- CONSUMPTION SUMMARY -->
 
-            <tbody>
-                {% for appliance in top_appliances %}
-                <tr>
-                    <td>
-                        {% if loop.index == 1 %}
-                            🥇
-                        {% elif loop.index == 2 %}
-                            🥈
-                        {% elif loop.index == 3 %}
-                            🥉
+        <div class="dashboard-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Electricity Consumption Summary</h2>
+                    <p>Your household's calculated energy usage.</p>
+                </div>
+
+                <span class="panel-tag">OVERVIEW</span>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">
+                    <span>Daily Consumption</span>
+                    <strong>{{ "%.2f"|format(total_daily) }} kWh</strong>
+                </div>
+
+                <div class="summary-track">
+                    <div class="summary-fill daily"
+                         style="width:{{ [total_daily / 20 * 100, 100]|min }}%;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">
+                    <span>Monthly Consumption</span>
+                    <strong>{{ "%.2f"|format(total_monthly) }} kWh</strong>
+                </div>
+
+                <div class="summary-track">
+                    <div class="summary-fill monthly"
+                         style="width:{{ [total_monthly / 600 * 100, 100]|min }}%;">
+                    </div>
+                </div>
+            </div>
+
+            <p class="summary-note">
+                Progress bars use reference scales of 20 kWh/day
+                and 600 kWh/month. These are visual references,
+                not electricity consumption limits.
+            </p>
+
+            <!-- DYNAMIC ENERGY INSIGHT -->
+
+            <div class="energy-insight">
+
+                <div class="insight-heading">
+                    💡 ENERGY INSIGHT
+                </div>
+
+                <div class="insight-text">
+
+                    {% if top_appliances %}
+
+                        Your highest-consuming appliance is
+                        <strong>{{ top_appliances[0].name }}</strong>,
+                        using approximately
+                        <strong>{{ "%.3f"|format(top_appliances[0].daily_kwh) }} kWh</strong>
+                        per day.
+
+                        {% if top_appliances[0].percentage >= 40 %}
+                            It accounts for a significant portion of your
+                            household's daily energy consumption. Consider
+                            reviewing its operating hours to identify
+                            potential savings.
                         {% else %}
-                            {{ loop.index }}
+                            Review your appliance usage regularly to find
+                            opportunities to improve household energy efficiency.
                         {% endif %}
-                    </td>
 
-                    <td><strong>{{ appliance.name }}</strong></td>
+                    {% else %}
 
-                    <td>{{ "%.3f"|format(appliance.daily_kwh) }} kWh</td>
+                        Start by registering your household appliances
+                        to unlock personalized energy insights and
+                        consumption analysis.
 
-                    <td>
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <div style="width:100px; height:7px; background:#e0f2fe; border-radius:20px; overflow:hidden;">
-                                <div style="height:100%; width:{{ appliance.percentage }}%; background:linear-gradient(90deg,#2563eb,#38bdf8); border-radius:20px;"></div>
-                            </div>
-                            <span>{{ "%.1f"|format(appliance.percentage) }}%</span>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- QUICK ACTIONS -->
+
+        <div class="dashboard-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Quick Actions</h2>
+                    <p>Access your main analyzer tools.</p>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+
+                <a href="{{ url_for('appliances') }}" class="quick-action">
+                    <div class="action-icon">🔌</div>
+                    <div class="action-text">
+                        <strong>Manage Appliances</strong>
+                        <small>Add, edit, or remove appliances</small>
+                    </div>
+                    <span class="action-arrow">›</span>
+                </a>
+
+                <a href="{{ url_for('calculator') }}" class="quick-action">
+                    <div class="action-icon">🧮</div>
+                    <div class="action-text">
+                        <strong>Electricity Calculator</strong>
+                        <small>Estimate your electricity bill</small>
+                    </div>
+                    <span class="action-arrow">›</span>
+                </a>
+
+                <a href="{{ url_for('savings') }}" class="quick-action">
+                    <div class="action-icon">💡</div>
+                    <div class="action-text">
+                        <strong>Savings Analysis</strong>
+                        <small>Explore potential energy savings</small>
+                    </div>
+                    <span class="action-arrow">›</span>
+                </a>
+
+                <a href="{{ url_for('comparison') }}" class="quick-action">
+                    <div class="action-icon">📊</div>
+                    <div class="action-text">
+                        <strong>Bill Comparison</strong>
+                        <small>Compare actual and estimated bills</small>
+                    </div>
+                    <span class="action-arrow">›</span>
+                </a>
+
+            </div>
+
+        </div>
+
     </div>
 
-    {% else %}
-        <p class="muted">No appliances registered yet. Add appliances to see your top consumers.</p>
-    {% endif %}
-</div>
 
-<div class="card section-anchor" id="consumption-reports">
-    <h2>📊 Monthly Consumption Report</h2>
-    <p class="muted" style="font-size:12px; margin-bottom:20px;">
-        Estimated monthly electricity consumption based on your registered appliances.
-    </p>
+    <!-- TOP CONSUMERS -->
 
-    {% if appliances %}
-        <div style="height:300px; position:relative;">
-            <canvas id="consumptionChart"></canvas>
+    <div class="dashboard-panel section-anchor" id="top-consumers">
+
+        <div class="panel-heading">
+            <div>
+                <h2>🏆 Top 5 Energy-Consuming Appliances</h2>
+                <p>Discover which appliances contribute most to your daily electricity usage.</p>
+            </div>
+
+            <span class="panel-tag">TOP CONSUMERS</span>
         </div>
-    {% else %}
-        <p class="muted">Add appliances to generate your consumption report.</p>
-    {% endif %}
+
+        {% if top_appliances %}
+
+            <div class="consumer-list">
+
+                {% for appliance in top_appliances %}
+
+                    <div class="consumer-item">
+
+                        <div class="consumer-rank">
+                            {{ loop.index }}
+                        </div>
+
+                        <div class="consumer-info">
+
+                            <div class="consumer-name">
+                                {{ appliance.name }}
+                            </div>
+
+                            <div class="consumer-track">
+                                <div class="consumer-fill"
+                                     style="width:{{ [appliance.percentage, 100]|min }}%;">
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="consumer-value">
+                            <strong>
+                                {{ "%.3f"|format(appliance.daily_kwh) }} kWh
+                            </strong>
+
+                            <small>
+                                {{ "%.1f"|format(appliance.percentage) }}%
+                            </small>
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- DETAILED TOP CONSUMERS TABLE -->
+
+            <div style="overflow-x:auto;">
+
+                <table class="dashboard-table">
+
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Appliance</th>
+                            <th>Daily Consumption</th>
+                            <th>Share of Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for appliance in top_appliances %}
+
+                            <tr>
+                                <td>
+                                    {% if loop.index == 1 %}
+                                        🥇
+                                    {% elif loop.index == 2 %}
+                                        🥈
+                                    {% elif loop.index == 3 %}
+                                        🥉
+                                    {% else %}
+                                        {{ loop.index }}
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <strong>{{ appliance.name }}</strong>
+                                </td>
+
+                                <td>
+                                    {{ "%.3f"|format(appliance.daily_kwh) }} kWh
+                                </td>
+
+                                <td>
+                                    {{ "%.1f"|format(appliance.percentage) }}%
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-dashboard">
+                <div class="empty-dashboard-icon">🔌</div>
+                <p>No appliances have been registered yet.</p>
+                <a href="{{ url_for('appliances') }}" class="btn">
+                    + Add Your First Appliance
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- MONTHLY CONSUMPTION REPORT -->
+
+    <div class="dashboard-panel section-anchor" id="consumption-reports">
+
+        <div class="panel-heading">
+            <div>
+                <h2>📊 Monthly Consumption Report</h2>
+                <p>Estimated monthly electricity consumption by appliance.</p>
+            </div>
+
+            <span class="panel-tag">MONTHLY REPORT</span>
+        </div>
+
+        {% if appliances %}
+
+            <div class="chart-container">
+                <canvas id="consumptionChart"></canvas>
+            </div>
+
+        {% else %}
+
+            <div class="empty-dashboard">
+                <div class="empty-dashboard-icon">📈</div>
+                <p>
+                    Add appliances to generate your household
+                    monthly consumption report.
+                </p>
+
+                <a href="{{ url_for('appliances') }}" class="btn">
+                    Manage Appliances
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
 </div>
+
+
+<!-- CHART.JS -->
 
 {% if appliances %}
+
 <script>
+
     const applianceNames = {{ appliances | map(attribute='name') | list | tojson }};
 
     const applianceConsumption = [
+
         {% for appliance in appliances %}
+
             {{ (appliance.watts|float * appliance.hours|float * appliance.quantity|int / 1000 * 30)|round(3) }}{% if not loop.last %},{% endif %}
+
         {% endfor %}
+
     ];
 
     const chartCanvas = document.getElementById('consumptionChart');
 
-    new Chart(chartCanvas, {
-        type: 'bar',
+    if (chartCanvas) {
 
-        data: {
-            labels: applianceNames,
-            datasets: [{
-                label: 'Monthly Consumption (kWh)',
-                data: applianceConsumption,
+        new Chart(chartCanvas, {
 
-                backgroundColor: [
-                    '#2563eb',
-                    '#38bdf8',
-                    '#60a5fa',
-                    '#0284c7',
-                    '#7dd3fc',
-                    '#1d4ed8',
-                    '#93c5fd'
-                ],
+            type: 'bar',
 
-                borderRadius: 7,
-                maxBarThickness: 55
-            }]
-        },
+            data: {
 
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
+                labels: applianceNames,
 
-            plugins: {
-                legend: {
-                    display: false
-                },
+                datasets: [{
 
-                tooltip: {
-                    backgroundColor: '#101827',
-                    titleColor: '#ffffff',
-                    bodyColor: '#e0f2fe',
+                    label: 'Monthly Consumption (kWh)',
 
-                    callbacks: {
-                        label: function(context) {
-                            return context.parsed.y.toFixed(2) + ' kWh';
-                        }
-                    }
-                }
+                    data: applianceConsumption,
+
+                    backgroundColor: [
+                        '#2563eb',
+                        '#38bdf8',
+                        '#60a5fa',
+                        '#0284c7',
+                        '#7dd3fc',
+                        '#1d4ed8',
+                        '#93c5fd'
+                    ],
+
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    maxBarThickness: 55
+
+                }]
+
             },
 
-            scales: {
-                y: {
-                    beginAtZero: true,
+            options: {
 
-                    title: {
-                        display: true,
-                        text: 'Monthly Consumption (kWh)',
-                        color: '#64748b'
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        display: false
                     },
 
-                    ticks: {
-                        color: '#64748b'
-                    },
+                    tooltip: {
 
-                    grid: {
-                        color: '#e2eaf3'
+                        backgroundColor: '#101827',
+
+                        titleColor: '#ffffff',
+
+                        bodyColor: '#e0f2fe',
+
+                        padding: 12,
+
+                        cornerRadius: 9,
+
+                        callbacks: {
+
+                            label: function(context) {
+                                return context.parsed.y.toFixed(2) + ' kWh';
+                            }
+
+                        }
+
                     }
+
                 },
 
-                x: {
-                    ticks: {
-                        color: '#64748b'
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+
+                            display: true,
+
+                            text: 'Monthly Consumption (kWh)',
+
+                            color: '#64748b',
+
+                            font: {
+                                size: 11,
+                                weight: '600'
+                            }
+
+                        },
+
+                        ticks: {
+                            color: '#64748b',
+                            font: {
+                                size: 10
+                            }
+                        },
+
+                        grid: {
+                            color: '#e2eaf3',
+                            drawBorder: false
+                        }
+
                     },
 
-                    grid: {
-                        display: false
+                    x: {
+
+                        ticks: {
+
+                            color: '#64748b',
+
+                            font: {
+                                size: 10
+                            }
+
+                        },
+
+                        grid: {
+                            display: false
+                        }
+
                     }
+
                 }
+
             }
-        }
-    });
+
+        });
+
+    }
+
 </script>
+
 {% endif %}
 
 {% endblock %}
