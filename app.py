@@ -54,9 +54,7 @@ elif database_url.startswith("postgresql://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-    "connect_args": {
-        "sslmode": "require"
-    }
+    "connect_args": {"sslmode": "require"}
 }
 
 db = SQLAlchemy(app)
@@ -75,9 +73,7 @@ oauth.register(
     server_metadata_url=(
         "https://accounts.google.com/.well-known/openid-configuration"
     ),
-    client_kwargs={
-        "scope": "openid email profile"
-    }
+    client_kwargs={"scope": "openid email profile"}
 )
 
 
@@ -98,23 +94,9 @@ login_manager.login_message_category = "error"
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
-
-    username = db.Column(
-        db.String(60),
-        unique=True,
-        nullable=False
-    )
-
-    email = db.Column(
-        db.String(120),
-        unique=True,
-        nullable=False
-    )
-
-    password_hash = db.Column(
-        db.String(255),
-        nullable=False
-    )
+    username = db.Column(db.String(60), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
 
     appliances = db.relationship(
         "Appliance",
@@ -132,13 +114,7 @@ class User(UserMixin, db.Model):
 
 class Appliance(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-
-    user_id = db.Column(
-        db.Integer,
-        db.ForeignKey("user.id"),
-        nullable=False
-    )
-
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     name = db.Column(db.String(120), nullable=False)
     watts = db.Column(db.Float, nullable=False)
     hours = db.Column(db.Float, nullable=False)
@@ -201,7 +177,6 @@ def calculate_total_usage(appliances):
 
     for appliance in appliances:
         daily, monthly = calculate_appliance_usage(appliance)
-
         total_daily += daily
         total_monthly += monthly
 
@@ -223,7 +198,6 @@ def create_unique_username(name, email):
         base_name = email.split("@")[0]
 
     base_name = base_name[:45]
-
     username = base_name
     counter = 1
 
@@ -273,17 +247,12 @@ def register():
             flash("Username or email is already registered.", "error")
             return redirect(url_for("register"))
 
-        new_user = User(
-            username=username,
-            email=email
-        )
-
+        new_user = User(username=username, email=email)
         new_user.set_password(password)
 
         try:
             db.session.add(new_user)
             db.session.commit()
-
             login_user(new_user)
 
             flash(
@@ -321,10 +290,7 @@ def google_login():
         flash("Google sign-in is not configured yet.", "error")
         return redirect(url_for("login"))
 
-    redirect_uri = url_for(
-        "google_callback",
-        _external=True
-    )
+    redirect_uri = url_for("google_callback", _external=True)
 
     return oauth.google.authorize_redirect(redirect_uri)
 
@@ -337,7 +303,6 @@ def google_callback():
 
     try:
         token = oauth.google.authorize_access_token()
-
         user_info = token.get("userinfo")
 
         if not user_info:
@@ -356,31 +321,20 @@ def google_callback():
         user = User.query.filter_by(email=email).first()
 
         if user:
-            # Sign in to the existing WattsUp account
             login_user(user)
-
             flash("Welcome back to WattsUp!", "success")
-
             return redirect(url_for("dashboard"))
 
-        # Create a new WattsUp account
         username = create_unique_username(
             user_info.get("name", ""),
             email
         )
 
-        new_user = User(
-            username=username,
-            email=email
-        )
-
-        # Google users do not need to create a local password.
-        # A random password hash satisfies the existing database model.
+        new_user = User(username=username, email=email)
         new_user.set_password(secrets.token_urlsafe(32))
 
         db.session.add(new_user)
         db.session.commit()
-
         login_user(new_user)
 
         flash(
@@ -392,24 +346,19 @@ def google_callback():
 
     except IntegrityError:
         db.session.rollback()
-
-        # Handle a possible simultaneous account creation.
         flash(
             "This account may already exist. Please try signing in again.",
             "error"
         )
-
         return redirect(url_for("login"))
 
     except Exception:
         db.session.rollback()
         app.logger.exception("Google sign-in failed.")
-
         flash(
             "Google sign-in was unsuccessful. Please try again.",
             "error"
         )
-
         return redirect(url_for("login"))
 
 
@@ -431,11 +380,8 @@ def login():
         user = User.query.filter_by(email=email).first()
 
         if user and user.check_password(password):
-
             login_user(user)
-
             flash("Welcome back to WattsUp!", "success")
-
             return redirect(url_for("dashboard"))
 
         flash("Invalid email address or password.", "error")
@@ -452,7 +398,6 @@ def login():
 def logout():
 
     logout_user()
-
     flash("You have successfully logged out.", "success")
 
     return redirect(url_for("login"))
@@ -468,7 +413,6 @@ def logout():
 def dashboard():
 
     appliances = get_appliances()
-
     total_daily, total_monthly = calculate_total_usage(appliances)
 
     return render_template(
@@ -488,14 +432,32 @@ def dashboard():
 def calculator():
 
     appliances = get_appliances()
-
     total_daily, total_monthly = calculate_total_usage(appliances)
+
+    rate = 12.00
+
+    if request.method == "POST":
+        try:
+            rate = float(request.form.get("rate", 12.00))
+
+            if rate <= 0:
+                raise ValueError
+
+        except (ValueError, TypeError):
+            flash("Please enter a valid electricity rate.", "error")
+            rate = 12.00
+
+    daily_cost = total_daily * rate
+    monthly_bill = total_monthly * rate
 
     return render_template(
         "calculator.html",
         appliances=appliances,
         total_daily=total_daily,
-        total_monthly=total_monthly
+        total_monthly=total_monthly,
+        rate=rate,
+        daily_cost=daily_cost,
+        monthly_bill=monthly_bill
     )
 
 
@@ -508,7 +470,6 @@ def calculator():
 def savings():
 
     appliances = get_appliances()
-
     total_daily, total_monthly = calculate_total_usage(appliances)
 
     return render_template(
@@ -528,14 +489,67 @@ def savings():
 def comparison():
 
     appliances = get_appliances()
-
     total_daily, total_monthly = calculate_total_usage(appliances)
+
+    rate = 12.00
+    actual_bill = None
+    estimated_bill = total_monthly * rate
+    comparison_done = False
+    difference = 0
+    variance_percentage = 0
+    result_status = "equal"
+
+    if request.method == "POST":
+        try:
+            rate = float(request.form.get("rate", 12.00))
+            actual_bill = float(request.form.get("actual_bill", 0))
+
+            if rate <= 0 or actual_bill < 0:
+                raise ValueError
+
+            estimated_bill = total_monthly * rate
+            difference = actual_bill - estimated_bill
+
+            if difference > 0:
+                result_status = "higher"
+            elif difference < 0:
+                result_status = "lower"
+            else:
+                result_status = "equal"
+
+            if estimated_bill > 0:
+                variance_percentage = (
+                    abs(difference) / estimated_bill
+                ) * 100
+
+            comparison_done = True
+
+        except (ValueError, TypeError):
+            flash(
+                "Please enter a valid electricity rate and actual bill.",
+                "error"
+            )
+
+            rate = 12.00
+            actual_bill = None
+            estimated_bill = total_monthly * rate
+            comparison_done = False
+            difference = 0
+            variance_percentage = 0
+            result_status = "equal"
 
     return render_template(
         "comparison.html",
         appliances=appliances,
         total_daily=total_daily,
-        total_monthly=total_monthly
+        total_monthly=total_monthly,
+        rate=rate,
+        estimated_bill=estimated_bill,
+        actual_bill=actual_bill,
+        comparison_done=comparison_done,
+        difference=difference,
+        variance_percentage=variance_percentage,
+        result_status=result_status
     )
 
 
@@ -637,7 +651,6 @@ def edit_appliance(index):
             raise ValueError
 
         db.session.commit()
-
         flash("Appliance updated successfully!", "success")
 
     except ValueError:
@@ -680,7 +693,6 @@ def delete_appliance(index):
     try:
         db.session.delete(appliance)
         db.session.commit()
-
         flash("Appliance deleted successfully.", "success")
 
     except Exception:
