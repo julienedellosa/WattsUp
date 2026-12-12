@@ -740,7 +740,7 @@ def appliances():
 # EDIT APPLIANCE
 # ==========================================
 
-@app.route("/edit_appliance/<int:index>", methods=["POST"])
+@app.route("/appliances/edit/<int:index>", methods=["POST"])
 @login_required
 def edit_appliance(index):
 
